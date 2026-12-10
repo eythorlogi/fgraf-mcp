@@ -1,0 +1,10 @@
+[project]
+name = "fgraf-mcp"
+version = "0.1.0"
+description = "FG RAF ehf. – MCP þjónn (Claude ↔ DK)"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]

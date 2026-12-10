@@ -1,0 +1,11 @@
+# Leyndarmál fara ALDREI á GitHub
+.env
+.env.*
+!.env.example
+*.pem
+*.pfx
+
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/

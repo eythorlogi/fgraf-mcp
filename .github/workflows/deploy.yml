@@ -1,0 +1,81 @@
+name: Prófa og deploya
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/eythorlogi/fgraf-mcp
+  # Auðkenni, ekki leyndarmál
+  AZURE_TENANT_ID: 7df2933c-b1d9-4da2-a24c-081c597c2e7a
+  AZURE_SUBSCRIPTION_ID: b4f0ac4c-e509-41c1-829d-f40fa0bf00d6
+  RG: rg-fgraf-mcp
+  APP: fgraf-mcp
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: pytest -q
+
+  build:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+
+  deploy:
+    needs: build
+    if: vars.AZURE_DEPLOY_CLIENT_ID != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write   # innskráning í Azure án lykilorðs (OIDC / federated credential)
+    steps:
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_DEPLOY_CLIENT_ID }}
+          tenant-id: ${{ env.AZURE_TENANT_ID }}
+          subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
+      - name: Uppfæra Container App
+        uses: azure/cli@v2
+        with:
+          inlineScript: |
+            set -e
+            az containerapp ingress update -g "$RG" -n "$APP" --target-port 8000 -o none
+            az containerapp update -g "$RG" -n "$APP" --image "$IMAGE:${GITHUB_SHA}" -o none
+            FQDN=$(az containerapp show -g "$RG" -n "$APP" --query properties.configuration.ingress.fqdn -o tsv)
+            echo "FQDN=$FQDN" >> "$GITHUB_ENV"
+      - name: Heilsuprófun
+        run: |
+          for i in $(seq 1 20); do
+            if curl -fsS "https://$FQDN/healthz"; then echo; echo "Í lagi: https://$FQDN/mcp"; exit 0; fi
+            echo "bíð... ($i/20)"; sleep 15
+          done
+          echo "Þjónninn svaraði ekki /healthz"; exit 1

@@ -25,6 +25,8 @@ SCOPE="fgraf.use"
 USERS=("felix@fgraf.is" "eythor@fgraf.is") # Einu notendurnir sem mega tengjast
 DEPLOY_ID="id-fgraf-deploy"                # Auðkenni sem GitHub Actions notar til að deploya
 GITHUB_REPO="eythorlogi/fgraf-mcp"         # Einka-repo sem þú býrð til á GitHub
+# GitHub setur nú föst auðkenni í OIDC subject: eigandi@id/repo@id
+GITHUB_SUBJECT="repo:eythorlogi@24485370/fgraf-mcp@1491290797:ref:refs/heads/main"
 
 say(){ printf '\n\033[1;33m▶ %s\033[0m\n' "$*"; }
 ok(){ printf '  \033[32m✓ %s\033[0m\n' "$*"; }
@@ -189,9 +191,9 @@ if az identity federated-credential show -g "$RG" --identity-name "$DEPLOY_ID" -
 else
   retry az identity federated-credential create -g "$RG" --identity-name "$DEPLOY_ID" -n github-main \
     --issuer "https://token.actions.githubusercontent.com" \
-    --subject "repo:${GITHUB_REPO}:ref:refs/heads/main" \
+    --subject "$GITHUB_SUBJECT" \
     --audiences "api://AzureADTokenExchange" -o none
-  ok "Federated credential: repo:${GITHUB_REPO}:ref:refs/heads/main"
+  ok "Federated credential: $GITHUB_SUBJECT"
 fi
 
 # ---------- Samantekt ----------

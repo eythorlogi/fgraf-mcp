@@ -40,5 +40,5 @@ infra/        Azure Cloud Shell skriftur (fasi 1 og 2)
 
 ## Deploy
 Push á `main` → prófanir → Docker-mynd á `ghcr.io/eythorlogi/fgraf-mcp` → Container App uppfærður → heilsuprófun.
-Repo-breyta `AZURE_DEPLOY_CLIENT_ID` (clientId á `id-fgraf-deploy`) þarf að vera stillt.
+Deploy-auðkennið `id-fgraf-deploy` (clientId í workflow) má aðeins deploya frá `main`.
 Pakkinn á ghcr.io þarf að vera **public** svo Azure geti sótt myndina (hann inniheldur engin leyndarmál).

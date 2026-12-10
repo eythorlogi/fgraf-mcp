@@ -14,6 +14,7 @@ env:
   # Auðkenni, ekki leyndarmál
   AZURE_TENANT_ID: 7df2933c-b1d9-4da2-a24c-081c597c2e7a
   AZURE_SUBSCRIPTION_ID: b4f0ac4c-e509-41c1-829d-f40fa0bf00d6
+  AZURE_DEPLOY_CLIENT_ID: 1e1b389d-48db-4651-a7f4-6a60b77f9ce5   # id-fgraf-deploy (federated, aðeins main)
   RG: rg-fgraf-mcp
   APP: fgraf-mcp
 
@@ -52,7 +53,6 @@ jobs:
 
   deploy:
     needs: build
-    if: vars.AZURE_DEPLOY_CLIENT_ID != ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -60,7 +60,7 @@ jobs:
     steps:
       - uses: azure/login@v2
         with:
-          client-id: ${{ vars.AZURE_DEPLOY_CLIENT_ID }}
+          client-id: ${{ env.AZURE_DEPLOY_CLIENT_ID }}
           tenant-id: ${{ env.AZURE_TENANT_ID }}
           subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
       - name: Uppfæra Container App
